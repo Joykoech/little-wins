@@ -1,0 +1,183 @@
+// Little Wins Prisma Schema (Version 6)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------
+// Users & Authentication
+// ----------------------------------------------------
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  displayName  String
+  initials     String
+  tone         String   @default("sage")
+  savedDays    Int      @default(0)
+  amountSaved  Int      @default(0)
+  lastSavedAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relationships
+  goals          Goal[]
+  createdCircles Circle[]       @relation("CircleCreator")
+  memberships    CircleMember[]
+  messages       Message[]
+  notifications  Notification[]
+
+  @@map("users")
+}
+
+// ----------------------------------------------------
+// Goals, Milestones & Rewards
+// ----------------------------------------------------
+model Goal {
+  id          String   @id @default(uuid())
+  userId      String
+  title       String
+  description String?
+  category    String   // 'Personal growth' | 'Wellness' | 'Finance' | 'Adventure' | 'Creativity'
+  tone        String   // 'sage' | 'blush' | 'lavender' | 'honey'
+  deadline    DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  milestones         Milestone[]
+  reward             Reward?
+  sharedInCircles    CircleGoal[]
+  referencedMessages Message[]
+
+  @@index([userId])
+  @@map("goals")
+}
+
+model Milestone {
+  id          String    @id @default(uuid())
+  goalId      String
+  title       String
+  isDone      Boolean   @default(false)
+  targetDate  DateTime?
+  sortOrder   Int       @default(0)
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  // Relationships
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId])
+  @@map("milestones")
+}
+
+model Reward {
+  id         String    @id @default(uuid())
+  goalId     String    @unique
+  title      String
+  isUnlocked Boolean   @default(false)
+  unlockedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  // Relationships
+  goal Goal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@map("rewards")
+}
+
+// ----------------------------------------------------
+// Accountability Circles & Sharing
+// ----------------------------------------------------
+model Circle {
+  id          String   @id @default(uuid())
+  creatorId   String
+  name        String
+  description String?
+  emoji       String   @default("🌷")
+  tone        String   @default("blush")
+  inviteCode  String   @unique
+  createdAt   DateTime @default(now())
+
+  // Relationships
+  creator     User           @relation("CircleCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  members     CircleMember[]
+  sharedGoals CircleGoal[]
+  messages    Message[]
+
+  @@map("circles")
+}
+
+model CircleMember {
+  circleId String
+  userId   String
+  role     String   @default("member") // 'creator' | 'member'
+  joinedAt DateTime @default(now())
+
+  // Relationships
+  circle Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([circleId, userId])
+  @@map("circle_members")
+}
+
+model CircleGoal {
+  circleId String
+  goalId   String
+  sharedAt DateTime @default(now())
+
+  // Relationships
+  circle Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  goal   Goal   @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@id([circleId, goalId])
+  @@map("circle_goals")
+}
+
+// ----------------------------------------------------
+// Real-time Circle Messages
+// ----------------------------------------------------
+model Message {
+  id               String   @id @default(uuid())
+  circleId         String
+  userId           String
+  content          String
+  kind             String   @default("text") // 'text' | 'celebration' | 'goal'
+  referencedGoalId String?
+  reactions        Int      @default(0)
+  createdAt        DateTime @default(now())
+
+  // Relationships
+  circle         Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referencedGoal Goal?  @relation(fields: [referencedGoalId], references: [id], onDelete: SetNull)
+
+  @@index([circleId, createdAt])
+  @@map("messages")
+}
+
+// ----------------------------------------------------
+// In-App Notifications
+// ----------------------------------------------------
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  kind      String   // 'celebration' | 'reminder' | 'circle_activity'
+  tone      String   @default("sage")
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relationships
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
