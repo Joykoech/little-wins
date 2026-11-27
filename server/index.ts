@@ -1,17 +1,16 @@
-import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-import http from 'http';
-import { healthRouter } from './routes/health';
-import { errorHandler } from './middleware/errorHandler';
-
-// Load environment variables from .env
-dotenv.config();
+// Load .env before any other module reads process.env (ES imports are hoisted)
+import "dotenv/config";
+import express from "express";
+import cors from "cors";
+import http from "http";
+import { healthRouter } from "./routes/health";
+import { authRouter } from "./routes/auth";
+import { errorHandler } from "./middleware/errorHandler";
 
 const app = express();
 const server = http.createServer(app);
 const PORT = process.env.PORT || 5000;
-const CORS_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:5173';
+const CORS_ORIGIN = process.env.CORS_ORIGIN || "http://localhost:5173";
 
 // ----------------------------------------------------
 // Global Middleware
@@ -20,14 +19,14 @@ app.use(
   cors({
     origin: CORS_ORIGIN,
     credentials: true,
-  })
+  }),
 );
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Request logging in development
-if (process.env.NODE_ENV !== 'production') {
+if (process.env.NODE_ENV !== "production") {
   app.use((req, res, next) => {
     console.log(`[${new Date().toLocaleTimeString()}] ${req.method} ${req.url}`);
     next();
@@ -37,10 +36,11 @@ if (process.env.NODE_ENV !== 'production') {
 // ----------------------------------------------------
 // Routes
 // ----------------------------------------------------
-app.use('/api', healthRouter);
+app.use("/api", healthRouter);
+app.use("/api/auth", authRouter);
 
 // 404 handler for unknown API routes
-app.use('/api', (req, res) => {
+app.use("/api", (req, res) => {
   res.status(404).json({
     success: false,
     message: `API endpoint not found: ${req.method} ${req.originalUrl}`,
@@ -53,7 +53,7 @@ app.use(errorHandler);
 // ----------------------------------------------------
 // Start Server
 // ----------------------------------------------------
-if (process.env.NODE_ENV !== 'test') {
+if (process.env.NODE_ENV !== "test") {
   server.listen(PORT, () => {
     console.log(`🌱 Little Wins backend running at http://localhost:${PORT}`);
     console.log(`   Health check endpoint: http://localhost:${PORT}/api/health`);
