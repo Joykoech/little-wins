@@ -14,13 +14,13 @@ The project has two parts:
 | Area          | What you can do                                                                                   | Where the data lives                         |
 | ------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | **Accounts**  | Sign up, log in, stay logged in after a refresh, log out or switch account from the initials menu | Backend database ✅                          |
-| **Dashboard** | See goals, milestones, savings, Circles and recent memories at a glance                           | Sample data                                  |
-| **Goals**     | Create and edit goals, tick off milestones, unlock rewards                                        | Sample data                                  |
+| **Dashboard** | See goals, milestones, savings, Circles and recent memories at a glance                           | Your goals ✅; the rest is sample data       |
+| **Goals**     | Create, edit and delete goals, tick off milestones, unlock rewards                                | Backend database ✅ (when logged in)         |
 | **Circles**   | Chat with your Circle, react to messages, share goals                                             | Sample data                                  |
 | **Savings**   | 365-day challenge in **KES**; record "Today I saved ___ KES", then edit or undo it                | Sample data                                  |
 | **Memories**  | Add a memory with an uploaded photo, change a memory's photo                                      | Sample data (photos stay in the browser tab) |
 
-> **Sample data** lives in a shared React context. Changes carry between screens but reset when the page is refreshed. Only accounts are stored in the database so far.
+> **Logged out**, everything shows a sample workspace you can play with. **Logged in**, your goals are saved to the database; the other areas are still sample data, which lives in a shared React context and resets when the page is refreshed.
 
 ## Getting started
 
@@ -108,6 +108,36 @@ All responses are JSON with a `success` flag. Protected routes need an `Authoriz
 
 `register` and `login` return `{ token, user }`. Emails are stored lowercase, and the password hash is never returned.
 
+### Goals
+
+Every goals route needs a login and only ever sees the logged-in user's own goals. Another user's goal returns `404`, exactly like one that doesn't exist.
+
+| Method   | Path                                     | Description                                                                   |
+| -------- | ---------------------------------------- | ----------------------------------------------------------------------------- |
+| `GET`    | `/api/goals`                             | Your goals, oldest first                                                      |
+| `GET`    | `/api/goals/:id`                         | One goal                                                                      |
+| `POST`   | `/api/goals`                             | Create a goal (optionally with your own UUID `id`) with milestones and reward |
+| `PUT`    | `/api/goals/:id`                         | Replace a goal's details, milestones and reward                               |
+| `PATCH`  | `/api/goals/:id/milestones/:milestoneId` | Tick or untick a milestone. Body: `{ done: true }`                            |
+| `DELETE` | `/api/goals/:id`                         | Delete a goal with its milestones and reward (`204`)                          |
+
+A goal looks like this, in both requests and responses:
+
+```json
+{
+  "id": "…",
+  "title": "Save for a laptop",
+  "description": "For my design course",
+  "category": "Finance",
+  "tone": "lavender",
+  "deadline": "2027-05-01",
+  "reward": "A new sketchbook",
+  "milestones": [{ "id": "…", "title": "Save KES 20,000", "done": false, "date": "2027-05-01" }]
+}
+```
+
+`category` is one of `Personal growth`, `Wellness`, `Finance`, `Adventure`, `Creativity`; `tone` is one of `sage`, `blush`, `lavender`, `honey`. On `PUT`, milestones with an existing `id` are updated, others are created, and any left out are deleted. A goal's reward unlocks automatically when all its milestones are done.
+
 ## Project structure
 
 ```
@@ -117,15 +147,18 @@ prisma/
 server/
   index.ts               Express app: middleware, routes, error handling
   db.ts                  Shared Prisma client
-  routes/                health.ts, auth.ts (register, login, me)
+  routes/                health.ts, auth.ts (register, login, me), goals.ts
+  lib/goals.ts           Goal validation and the shape goals are returned in
   middleware/            auth.ts (requireAuth), errorHandler.ts
   utils/jwt.ts           Sign and verify login tokens
 src/
   routes/                One file per page (TanStack file-based routing)
   features/little-wins/
     data.ts              Types, sample data, progress and KES savings helpers
-    store.tsx            Shared React context for sample data
-    auth.tsx             API client and session (login state) provider
+    store.tsx            Shared React context for the app's data
+    goal-sync.ts         Loads and saves a logged-in user's goals (sample goals when logged out)
+    api.ts               HTTP client for the backend (errors, goals API)
+    auth.tsx             Session (login state) provider
     components.tsx       Shared UI: app shell, account menu, cards, photos
     dashboard.tsx        Overview page
     goal-pages.tsx       Goals list and goal detail
@@ -133,7 +166,7 @@ src/
     linked-pages.tsx     Savings and welcome pages
     memory-pages.tsx     Memories page and photo upload
     auth-pages.tsx       Login and signup pages
-    *.test.ts(x)         Tests live next to the code they cover
+    *.test.ts(x)         Tests live next to the code they cover (backend tests too, in server/)
 ```
 
 `src/routeTree.gen.ts` is generated automatically by the router. Don't edit it by hand.

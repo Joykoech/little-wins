@@ -8,14 +8,8 @@ import {
   type ReactNode,
 } from "react";
 
-// ─────────────────────────────────────────────────────────────
-// API client for the Express backend (server/routes/auth.ts)
-//
-// In development the Vite dev server proxies /api to localhost:5000, so we
-// call relative URLs and avoid CORS entirely. A production build calls
-// VITE_API_URL, where the backend is deployed.
-// ─────────────────────────────────────────────────────────────
-const API_BASE = import.meta.env.DEV ? "" : (import.meta.env["VITE_API_URL"] ?? "");
+import { ApiError, apiRequest } from "./api";
+
 const TOKEN_KEY = "little-wins.token";
 
 export type AuthUser = {
@@ -30,51 +24,15 @@ export type AuthUser = {
 
 type AuthResponse = { success: boolean; message?: string; token?: string; user?: AuthUser };
 
-export class AuthError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
-
-const UNREACHABLE_MESSAGE =
-  "We couldn't reach the Little Wins server. Make sure the backend is running (npm run server:dev) and try again.";
-
-async function request(path: string, init: RequestInit = {}): Promise<AuthResponse> {
-  let res: Response;
-  try {
-    res = await fetch(`${API_BASE}/api/auth${path}`, {
-      ...init,
-      headers: { "Content-Type": "application/json", ...init.headers },
-    });
-  } catch {
-    throw new AuthError(UNREACHABLE_MESSAGE, 0);
-  }
-  // The dev proxy (and most hosts) answer 502/503/504 when the backend is down
-  if (res.status === 502 || res.status === 503 || res.status === 504) {
-    throw new AuthError(UNREACHABLE_MESSAGE, res.status);
-  }
-  const body = (await res.json().catch(() => ({}))) as AuthResponse;
-  if (!res.ok || !body.success) {
-    throw new AuthError(
-      // Only show the server's message for client errors; 5xx messages may be internal details
-      res.status < 500 && body.message
-        ? body.message
-        : "Something went wrong on our end. Please try again.",
-      res.status,
-    );
-  }
-  return body;
-}
+// Auth errors are ordinary API errors; the old name is kept for existing callers
+export { ApiError as AuthError };
 
 export const authApi = {
   register: (input: { email: string; password: string; displayName: string }) =>
-    request("/register", { method: "POST", body: JSON.stringify(input) }),
+    apiRequest<AuthResponse>("/auth/register", { method: "POST", body: input }),
   login: (input: { email: string; password: string }) =>
-    request("/login", { method: "POST", body: JSON.stringify(input) }),
-  me: (token: string) => request("/me", { headers: { Authorization: `Bearer ${token}` } }),
+    apiRequest<AuthResponse>("/auth/login", { method: "POST", body: input }),
+  me: (token: string) => apiRequest<AuthResponse>("/auth/me", { token }),
 };
 
 // The token is kept in localStorage so a refresh keeps you logged in.
@@ -143,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch((err: unknown) => {
         if (cancelled) return;
         // Only forget the token when the server rejected it, not when it was unreachable
-        if (err instanceof AuthError && err.status === 401) tokenStore.clear();
+        if (err instanceof ApiError && err.status === 401) tokenStore.clear();
         setStatus("guest");
       });
     return () => {
@@ -153,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const acceptSession = useCallback((res: AuthResponse) => {
     if (!res.token || !res.user)
-      throw new AuthError("Something went wrong on our end. Please try again.", 500);
+      throw new ApiError("Something went wrong on our end. Please try again.", 500);
     tokenStore.set(res.token);
     setToken(res.token);
     setUser(res.user);

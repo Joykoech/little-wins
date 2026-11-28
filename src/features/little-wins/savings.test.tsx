@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SAVINGS_BASELINE, dayKey, formatKes, parseKesAmount, savingsTotals } from "./data";
 import { TodaySaving } from "./linked-pages";
+import { AuthProvider } from "./auth";
 import { WinsProvider, useWins } from "./store";
 
 describe("KES savings helpers", () => {
@@ -49,10 +50,12 @@ function Totals() {
 
 function renderTodaySaving() {
   render(
-    <WinsProvider>
-      <TodaySaving />
-      <Totals />
-    </WinsProvider>,
+    <AuthProvider>
+      <WinsProvider>
+        <TodaySaving />
+        <Totals />
+      </WinsProvider>
+    </AuthProvider>,
   );
   const totals = () => screen.getByTestId("totals").textContent;
   return { totals };

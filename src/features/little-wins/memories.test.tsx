@@ -3,6 +3,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryPhoto } from "./components";
 import { AddMemoryDialog, MAX_PHOTO_BYTES, photoProblem } from "./memory-pages";
+import { AuthProvider } from "./auth";
 import { WinsProvider, useWins } from "./store";
 
 const imageFile = (name = "beach.jpg") => new File(["fake-bytes"], name, { type: "image/jpeg" });
@@ -65,10 +66,12 @@ function MemoryList() {
 function Harness() {
   const [open, setOpen] = useState(true);
   return (
-    <WinsProvider>
-      <AddMemoryDialog open={open} onOpenChange={setOpen} />
-      <MemoryList />
-    </WinsProvider>
+    <AuthProvider>
+      <WinsProvider>
+        <AddMemoryDialog open={open} onOpenChange={setOpen} />
+        <MemoryList />
+      </WinsProvider>
+    </AuthProvider>
   );
 }
 
