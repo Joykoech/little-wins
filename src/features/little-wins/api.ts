@@ -80,3 +80,15 @@ export const goalsApi = {
   remove: (token: string, goalId: string) =>
     apiRequest(`/goals/${encodeURIComponent(goalId)}`, { method: "DELETE", token }),
 };
+
+// ── Savings (server/routes/savings.ts) ───────────────────────
+export type SavingsEntry = { date: string; amount: number };
+
+export const savingsApi = {
+  list: (token: string) =>
+    apiRequest<{ entries: SavingsEntry[] }>("/savings", { token }).then((r) => r.entries),
+  set: (token: string, date: string, amount: number) =>
+    apiRequest(`/savings/${encodeURIComponent(date)}`, { method: "PUT", token, body: { amount } }),
+  remove: (token: string, date: string) =>
+    apiRequest(`/savings/${encodeURIComponent(date)}`, { method: "DELETE", token }),
+};

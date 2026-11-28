@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
-import { ArrowUpRight, Check, Pencil, Undo2, Wallet } from 'lucide-react';
+import { ArrowUpRight, Check, Loader2, Pencil, RotateCw, Undo2, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AppShell, Brand, GoalCard, PageHeading, Progress } from './components';
 import { CHALLENGE_DAYS, MAX_DAILY_SAVING, QUICK_SAVE_AMOUNTS, formatKes, parseKesAmount, photos } from './data';
@@ -26,10 +26,17 @@ export function SavingsPage() {
 
 // "Today I saved ___ KES": choose any amount, then edit or undo it for the rest of the day
 export function TodaySaving() {
-  const { todayAmount, saveToday, undoToday } = useWins();
+  const { todayAmount, saveToday, undoToday, savingsStatus, savingsError, reloadSavings } = useWins();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  if (savingsStatus === 'loading') {
+    return <p role="status" className="flex items-center gap-2 rounded-lg bg-muted p-4 text-xs text-muted-foreground"><Loader2 className="size-4 animate-spin" />Loading your savings…</p>;
+  }
+  if (savingsStatus === 'error') {
+    return <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-muted p-4"><p className="text-xs flex-1 min-w-48">We couldn’t load your savings. {savingsError}</p><Button size="sm" variant="outline" onClick={reloadSavings}><RotateCw />Try again</Button></div>;
+  }
 
   if (todayAmount !== null && !editing) {
     return <div className="flex flex-wrap items-center gap-3 rounded-lg bg-muted p-4">

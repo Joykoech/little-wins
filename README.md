@@ -11,16 +11,16 @@ The project has two parts:
 
 ## Features
 
-| Area          | What you can do                                                                                   | Where the data lives                         |
-| ------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Accounts**  | Sign up, log in, stay logged in after a refresh, log out or switch account from the initials menu | Backend database ✅                          |
-| **Dashboard** | See goals, milestones, savings, Circles and recent memories at a glance                           | Your goals ✅; the rest is sample data       |
-| **Goals**     | Create, edit and delete goals, tick off milestones, unlock rewards                                | Backend database ✅ (when logged in)         |
-| **Circles**   | Chat with your Circle, react to messages, share goals                                             | Sample data                                  |
-| **Savings**   | 365-day challenge in **KES**; record "Today I saved ___ KES", then edit or undo it                | Sample data                                  |
-| **Memories**  | Add a memory with an uploaded photo, change a memory's photo                                      | Sample data (photos stay in the browser tab) |
+| Area          | What you can do                                                                                     | Where the data lives                         |
+| ------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **Accounts**  | Sign up, log in, stay logged in after a refresh, log out or switch account from the initials menu   | Backend database ✅                          |
+| **Dashboard** | See goals, milestones, savings, Circles and recent memories at a glance                             | Your goals ✅; the rest is sample data       |
+| **Goals**     | Create, edit and delete goals, tick off milestones, unlock rewards                                  | Backend database ✅ (when logged in)         |
+| **Circles**   | Chat with your Circle, react to messages, share goals                                               | Sample data                                  |
+| **Savings**   | 365-day challenge in **KES**; record "Today I saved ___ KES", then edit or undo it; see your streak | Backend database ✅ (when logged in)         |
+| **Memories**  | Add a memory with an uploaded photo, change a memory's photo                                        | Sample data (photos stay in the browser tab) |
 
-> **Logged out**, everything shows a sample workspace you can play with. **Logged in**, your goals are saved to the database; the other areas are still sample data, which lives in a shared React context and resets when the page is refreshed.
+> **Logged out**, everything shows a sample workspace you can play with. **Logged in**, your goals and savings are saved to the database; Circles and memories are still sample data, which lives in a shared React context and resets when the page is refreshed.
 
 ## Getting started
 
@@ -138,17 +138,29 @@ A goal looks like this, in both requests and responses:
 
 `category` is one of `Personal growth`, `Wellness`, `Finance`, `Adventure`, `Creativity`; `tone` is one of `sage`, `blush`, `lavender`, `honey`. On `PUT`, milestones with an existing `id` are updated, others are created, and any left out are deleted. A goal's reward unlocks automatically when all its milestones are done.
 
+### Savings
+
+One entry per day, in whole Kenyan shillings, for the logged-in user only. Days are the user's own calendar date (`YYYY-MM-DD`), sent by the browser because only it knows the user's timezone.
+
+| Method   | Path                 | Description                                                                                 |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/savings`       | Every saved day, oldest first, plus `totals: { savedDays, amountSaved }`                    |
+| `PUT`    | `/api/savings/:date` | Record or change that day's amount. Body: `{ amount }` (KES 1 – 1,000,000). Not future days |
+| `DELETE` | `/api/savings/:date` | Undo a day. Safe to repeat                                                                  |
+
+`PUT` and `DELETE` return the new `totals`, which are also kept on the user (`savedDays` and `amountSaved` in `/api/auth/me`).
+
 ## Project structure
 
 ```
 prisma/
-  schema.prisma          Database schema (users, goals, milestones, Circles, messages, notifications)
+  schema.prisma          Database schema (users, goals, milestones, savings, Circles, messages, notifications)
   migrations/            SQL migrations applied by Prisma
 server/
   index.ts               Express app: middleware, routes, error handling
   db.ts                  Shared Prisma client
-  routes/                health.ts, auth.ts (register, login, me), goals.ts
-  lib/goals.ts           Goal validation and the shape goals are returned in
+  routes/                health.ts, auth.ts (register, login, me), goals.ts, savings.ts
+  lib/                   Validation and response shapes: goals.ts, savings.ts, dates.ts
   middleware/            auth.ts (requireAuth), errorHandler.ts
   utils/jwt.ts           Sign and verify login tokens
 src/
@@ -157,7 +169,8 @@ src/
     data.ts              Types, sample data, progress and KES savings helpers
     store.tsx            Shared React context for the app's data
     goal-sync.ts         Loads and saves a logged-in user's goals (sample goals when logged out)
-    api.ts               HTTP client for the backend (errors, goals API)
+    savings-sync.ts      Loads and saves a logged-in user's daily savings (sample challenge when logged out)
+    api.ts               HTTP client for the backend (errors, goals and savings APIs)
     auth.tsx             Session (login state) provider
     components.tsx       Shared UI: app shell, account menu, cards, photos
     dashboard.tsx        Overview page

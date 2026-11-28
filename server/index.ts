@@ -6,6 +6,7 @@ import http from "http";
 import { healthRouter } from "./routes/health";
 import { authRouter } from "./routes/auth";
 import { goalsRouter } from "./routes/goals";
+import { savingsRouter } from "./routes/savings";
 import { errorHandler } from "./middleware/errorHandler";
 
 const app = express();
@@ -40,6 +41,7 @@ if (process.env.NODE_ENV !== "production") {
 app.use("/api", healthRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/goals", goalsRouter);
+app.use("/api/savings", savingsRouter);
 
 // 404 handler for unknown API routes
 app.use("/api", (req, res) => {

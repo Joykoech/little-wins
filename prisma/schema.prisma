@@ -5,7 +5,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
@@ -14,17 +14,18 @@ datasource db {
 // Users & Authentication
 // ----------------------------------------------------
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
+  id           String    @id @default(uuid())
+  email        String    @unique
   passwordHash String
   displayName  String
   initials     String
-  tone         String   @default("sage")
-  savedDays    Int      @default(0)
-  amountSaved  Int      @default(0)
+  tone         String    @default("sage")
+  // Running totals of savings_entries, kept in step by the savings API
+  savedDays    Int       @default(0)
+  amountSaved  Int       @default(0)
   lastSavedAt  DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   // Relationships
   goals          Goal[]
@@ -32,6 +33,7 @@ model User {
   memberships    CircleMember[]
   messages       Message[]
   notifications  Notification[]
+  savingsEntries SavingsEntry[]
 
   @@map("users")
 }
@@ -44,8 +46,8 @@ model Goal {
   userId      String
   title       String
   description String?
-  category    String   // 'Personal growth' | 'Wellness' | 'Finance' | 'Adventure' | 'Creativity'
-  tone        String   // 'sage' | 'blush' | 'lavender' | 'honey'
+  category    String // 'Personal growth' | 'Wellness' | 'Finance' | 'Adventure' | 'Creativity'
+  tone        String // 'sage' | 'blush' | 'lavender' | 'honey'
   deadline    DateTime
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -171,7 +173,7 @@ model Notification {
   userId    String
   title     String
   message   String
-  kind      String   // 'celebration' | 'reminder' | 'circle_activity'
+  kind      String // 'celebration' | 'reminder' | 'circle_activity'
   tone      String   @default("sage")
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
@@ -181,4 +183,22 @@ model Notification {
 
   @@index([userId, isRead])
   @@map("notifications")
+}
+
+// ----------------------------------------------------
+// Savings (one entry per user per calendar day, in KES)
+// ----------------------------------------------------
+model SavingsEntry {
+  id        String   @id @default(uuid())
+  userId    String
+  day       DateTime @db.Date // the user's local calendar day, e.g. 2026-11-28
+  amount    Int // whole Kenyan shillings
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@map("savings_entries")
 }

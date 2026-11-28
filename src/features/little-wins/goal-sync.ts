@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
 import { ApiError, goalsApi } from "./api";
 import { useAuth } from "./auth";
+import { errorMessage, useReportSaveError } from "./sync-helpers";
 import { initialGoals, toggleGoalMilestone, type Goal } from "./data";
 
 /**
@@ -16,9 +16,6 @@ const upsert = (goals: Goal[], goal: Goal) =>
   goals.some((g) => g.id === goal.id)
     ? goals.map((g) => (g.id === goal.id ? goal : g))
     : [...goals, goal];
-
-const errorMessage = (err: unknown) =>
-  err instanceof ApiError ? err.message : "Something went wrong. Please try again.";
 
 /**
  * Goals for the shared store. Logged-out visitors get the sample goals; logged-in
@@ -73,17 +70,7 @@ export function useGoalSync() {
     };
   }, [status, live, token, logout, reloadKey]);
 
-  const reportSaveError = useCallback(
-    (err: unknown) => {
-      if (err instanceof ApiError && err.status === 401) {
-        toast.error("Your session has ended. Please log in again.");
-        logout();
-        return;
-      }
-      toast.error(`Couldn't save your change. ${errorMessage(err)}`);
-    },
-    [logout],
-  );
+  const reportSaveError = useReportSaveError();
 
   const saveGoal = useCallback(
     (goal: Goal) => {

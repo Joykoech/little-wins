@@ -23,6 +23,9 @@ export const CHALLENGE_DAYS = 365;
 export type SavingsLog = Record<string, number>;
 // Progress the sample workspace has already made before the days in the log
 export const SAVINGS_BASELINE = { days: 148, amount: 14_800 };
+// A real account starts from nothing
+export const NO_SAVINGS_BASELINE = { days: 0, amount: 0 };
+export const SAMPLE_SAVINGS_STREAK = 12;
 export const MAX_DAILY_SAVING = 1_000_000;
 export const QUICK_SAVE_AMOUNTS = [50, 100, 200, 500];
 export const formatKes = (amount: number) => `KES ${amount.toLocaleString('en-KE')}`;
@@ -34,6 +37,20 @@ export function parseKesAmount(input: string): number | null {
   if (!/^\d+$/.test(cleaned)) return null;
   const amount = Number(cleaned);
   return amount > 0 && amount <= MAX_DAILY_SAVING ? amount : null;
+}
+/**
+ * Consecutive days saved, ending today. If today isn't saved yet the streak is still
+ * alive (counted up to yesterday) until the day is over.
+ */
+export function savingsStreak(log: SavingsLog, today: Date = new Date()) {
+  const day = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (!((log[dayKey(day)] ?? 0) > 0)) day.setDate(day.getDate() - 1);
+  let streak = 0;
+  while ((log[dayKey(day)] ?? 0) > 0) {
+    streak++;
+    day.setDate(day.getDate() - 1);
+  }
+  return streak;
 }
 export function savingsTotals(log: SavingsLog, base = SAVINGS_BASELINE) {
   const amounts = Object.values(log).filter(a => a > 0);
