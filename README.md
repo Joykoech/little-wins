@@ -207,7 +207,39 @@ src/
 
 - **Sample photos only show on Lovable.** The two sample memory photos and the welcome page photo are hosted by Lovable, so they don't load when running locally. Memories show a "No photo yet" placeholder instead; use **Change photo** to add your own.
 - **Uploaded photos aren't stored.** They stay in the open browser tab and are cleared on refresh.
-- **Production:** run `npx prisma migrate deploy` (not `migrate dev`) against the production database, set a strong `JWT_SECRET`, and point `VITE_API_URL` at the deployed API.
+- **Production:** see [Deploying](#deploying) below.
+
+## Deploying
+
+The frontend goes on **Vercel** and the backend on **Render**. Vercel can't keep the open connections the live chat needs, so the backend lives on Render, which can. Both deploy straight from the GitHub repository whenever `master` changes. Set up Render first, because Vercel needs its address.
+
+### 1. Backend on Render
+
+1. Sign in at [render.com](https://render.com) with GitHub, then choose **New → Blueprint** and pick this repository. Render reads `render.yaml`: a free web service in Frankfurt (closest to the Supabase database in Ireland) that installs, runs `prisma migrate deploy`, and starts the API.
+2. Fill in the settings it asks for:
+   - `DATABASE_URL` and `DIRECT_URL`: the same values as your local `.env`.
+   - `CORS_ORIGIN`: put `https://example.com` for now; you'll set the real Vercel address in step 3.
+   - `JWT_SECRET` is generated for you.
+3. Deploy. When it's live, open `https://<your-service>.onrender.com/api/health`. It should say `"database":"connected"`.
+
+### 2. Frontend on Vercel
+
+1. Sign in at [vercel.com](https://vercel.com) with GitHub, then choose **Add New → Project** and import this repository. Leave the framework setting as detected; `vercel.json` sets the install and build commands.
+2. Under **Environment Variables**, add `VITE_API_URL` = your Render address, e.g. `https://little-wins-api.onrender.com`.
+3. Deploy, and note the address Vercel gives you, e.g. `https://little-wins.vercel.app`.
+
+The build targets Vercel automatically; Lovable's own builds still target Cloudflare.
+
+### 3. Connect them
+
+Back in Render, set `CORS_ORIGIN` to your Vercel address (several addresses can be comma-separated, e.g. a custom domain too) and save. Render redeploys. Then open the Vercel site and sign up.
+
+### Good to know when deployed
+
+- **Render's free plan sleeps** after about 15 minutes without visitors. The next visit takes up to a minute to wake it, and the app shows "We couldn't reach the Little Wins server" until then. A paid plan stays awake.
+- **Vercel preview deployments** (for other branches) get their own addresses, which aren't in `CORS_ORIGIN`, so they can't reach the API unless you add them.
+- **Local and production share one database** if you use the same `DATABASE_URL`, so accounts made locally also exist on the live site. Use a separate Supabase project for production to keep them apart.
+- `VITE_API_URL` is built into the site, so after changing it, redeploy on Vercel.
 
 ## Lovable
 

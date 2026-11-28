@@ -13,7 +13,12 @@ export function errorHandler(
   next: NextFunction,
 ) {
   const statusCode = err.statusCode || 500;
-  const message = err.message || "Internal Server Error";
+  // Server errors (e.g. from the database) can mention file paths and queries, so
+  // outside development the client gets a generic message; the log keeps the details.
+  const message =
+    statusCode >= 500 && process.env.NODE_ENV !== "development"
+      ? "Something went wrong on our end. Please try again."
+      : err.message || "Internal Server Error";
 
   console.error(`[Error] ${req.method} ${req.url} -> ${statusCode}:`, err);
 

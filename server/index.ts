@@ -14,14 +14,19 @@ import { errorHandler } from "./middleware/errorHandler";
 const app = express();
 const server = http.createServer(app);
 const PORT = process.env.PORT || 5000;
-const CORS_ORIGIN = process.env.CORS_ORIGIN || "http://localhost:5173";
+// Sites allowed to call the API, comma-separated, e.g.
+// "https://little-wins.vercel.app,https://littlewins.co.ke"
+const CORS_ORIGINS = (process.env.CORS_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 
 // ----------------------------------------------------
 // Global Middleware
 // ----------------------------------------------------
 app.use(
   cors({
-    origin: CORS_ORIGIN,
+    origin: CORS_ORIGINS,
     credentials: true,
   }),
 );
@@ -58,7 +63,7 @@ app.use("/api", (req, res) => {
 app.use(errorHandler);
 
 // Live Circle chat (Socket.IO) shares the same HTTP server and port
-initRealtime(server, CORS_ORIGIN);
+initRealtime(server, CORS_ORIGINS);
 
 // ----------------------------------------------------
 // Start Server

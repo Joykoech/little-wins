@@ -3,11 +3,16 @@ import type { Goal } from "./data";
 // ─────────────────────────────────────────────────────────────
 // HTTP client for the Express backend (server/)
 //
-// In development the Vite dev server proxies /api to localhost:5000, so we
-// call relative URLs and avoid CORS entirely. A production build calls
-// VITE_API_URL, where the backend is deployed.
+// In development (`npm run dev`) the Vite dev server proxies /api and /socket.io
+// to localhost:5000, so we call relative URLs and avoid CORS entirely. A
+// production build calls VITE_API_URL, where the backend is deployed.
 // ─────────────────────────────────────────────────────────────
-export const API_BASE = import.meta.env.DEV ? "" : (import.meta.env["VITE_API_URL"] ?? "");
+// Checks MODE rather than DEV: in this project's production builds DEV is (wrongly) true.
+// Must be written as `import.meta.env.VITE_API_URL` so the build can fill it in (see src/env.d.ts).
+export const API_BASE =
+  import.meta.env.MODE === "development"
+    ? ""
+    : (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 
 export class ApiError extends Error {
   constructor(

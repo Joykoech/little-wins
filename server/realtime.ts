@@ -27,7 +27,7 @@ export async function isCircleMember(circleId: string, userId: string) {
   return membership !== null;
 }
 
-export function initRealtime(server: http.Server, corsOrigin: string) {
+export function initRealtime(server: http.Server, corsOrigin: string[]) {
   io = new Server(server, { cors: { origin: corsOrigin, credentials: true } });
 
   // Only logged-in users can connect

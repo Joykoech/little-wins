@@ -1,0 +1,33 @@
+# Render Blueprint for the Little Wins backend (Express + Prisma + Socket.IO).
+# In Render: New → Blueprint → pick this repository. See README → "Deploying".
+services:
+  - type: web
+    name: little-wins-api
+    runtime: node
+    # Frankfurt is Render's closest region to the Supabase database (eu-west-1, Ireland)
+    region: frankfurt
+    plan: free
+    branch: master
+    # Dev dependencies are needed at runtime (tsx runs the TypeScript server) and for the
+    # Prisma CLI, so install them even though NODE_ENV is production.
+    buildCommand: npm ci --include=dev && npx prisma generate && npx prisma migrate deploy
+    startCommand: npm run server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # A long random secret, generated once by Render
+      - key: JWT_SECRET
+        generateValue: true
+      # Entered in the Render dashboard; never committed
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      # The frontend's address(es), comma-separated, e.g. https://little-wins.vercel.app
+      - key: CORS_ORIGIN
+        sync: false
