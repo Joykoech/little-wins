@@ -12,7 +12,8 @@ import type { Goal } from "./data";
 export const API_BASE =
   import.meta.env.MODE === "development"
     ? ""
-    : (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+    : // trim(): a stray space pasted into the host's dashboard would break every request
+      (import.meta.env.VITE_API_URL ?? "").trim().replace(/\/+$/, "");
 
 export class ApiError extends Error {
   constructor(
