@@ -7,7 +7,7 @@ import type { Goal } from "./data";
 // call relative URLs and avoid CORS entirely. A production build calls
 // VITE_API_URL, where the backend is deployed.
 // ─────────────────────────────────────────────────────────────
-const API_BASE = import.meta.env.DEV ? "" : (import.meta.env["VITE_API_URL"] ?? "");
+export const API_BASE = import.meta.env.DEV ? "" : (import.meta.env["VITE_API_URL"] ?? "");
 
 export class ApiError extends Error {
   constructor(
@@ -91,4 +91,84 @@ export const savingsApi = {
     apiRequest(`/savings/${encodeURIComponent(date)}`, { method: "PUT", token, body: { amount } }),
   remove: (token: string, date: string) =>
     apiRequest(`/savings/${encodeURIComponent(date)}`, { method: "DELETE", token }),
+};
+
+// ── Circles and chat (server/routes/circles.ts) ──────────────
+export type PersonDto = { id: string; displayName: string; initials: string; tone: string };
+export type SharedGoalDto = {
+  id: string;
+  title: string;
+  category: string;
+  tone: string;
+  progress: number;
+  owner: PersonDto;
+};
+export type MessageDto = {
+  id: string;
+  circleId: string;
+  author: PersonDto;
+  content: string;
+  kind: string;
+  goal: SharedGoalDto | null;
+  reactions: number;
+  reacted: boolean;
+  createdAt: string;
+};
+export type CircleDto = {
+  id: string;
+  name: string;
+  description: string;
+  emoji: string;
+  tone: string;
+  inviteCode: string;
+  role: string;
+  members: number;
+  goalIds: string[];
+  lastMessage: { author: string; content: string; kind: string; createdAt: string } | null;
+  createdAt: string;
+};
+export type CircleDetailDto = CircleDto & {
+  memberList: (PersonDto & { role: string })[];
+  sharedGoals: SharedGoalDto[];
+};
+
+const circlePath = (id: string) => `/circles/${encodeURIComponent(id)}`;
+
+export const circlesApi = {
+  list: (token: string) =>
+    apiRequest<{ circles: CircleDto[] }>("/circles", { token }).then((r) => r.circles),
+  create: (token: string, input: { name: string; description: string }) =>
+    apiRequest<{ circle: CircleDto }>("/circles", { method: "POST", token, body: input }).then(
+      (r) => r.circle,
+    ),
+  join: (token: string, inviteCode: string) =>
+    apiRequest<{ circle: CircleDto; joined: boolean }>("/circles/join", {
+      method: "POST",
+      token,
+      body: { inviteCode },
+    }),
+  get: (token: string, id: string) =>
+    apiRequest<{ circle: CircleDetailDto }>(circlePath(id), { token }).then((r) => r.circle),
+  messages: (token: string, id: string, before?: string) =>
+    apiRequest<{ messages: MessageDto[]; hasMore: boolean }>(
+      `${circlePath(id)}/messages${before ? `?before=${encodeURIComponent(before)}` : ""}`,
+      { token },
+    ),
+  send: (token: string, id: string, content: string) =>
+    apiRequest<{ message: MessageDto }>(`${circlePath(id)}/messages`, {
+      method: "POST",
+      token,
+      body: { content },
+    }).then((r) => r.message),
+  react: (token: string, id: string, messageId: string) =>
+    apiRequest<{ reactions: number; reacted: boolean }>(
+      `${circlePath(id)}/messages/${encodeURIComponent(messageId)}/reactions`,
+      { method: "POST", token },
+    ),
+  shareGoal: (token: string, id: string, goalId: string) =>
+    apiRequest<{ message: MessageDto; goal: SharedGoalDto }>(`${circlePath(id)}/goals`, {
+      method: "POST",
+      token,
+      body: { goalId },
+    }),
 };

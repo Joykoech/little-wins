@@ -8,18 +8,18 @@ export const errorMessage = (err: unknown) =>
 
 /**
  * Reports a failed background save: logs out if the session has expired,
- * otherwise shows a short "couldn't save" message.
+ * otherwise shows a short message, e.g. "Couldn't save your change. <why>".
  */
 export function useReportSaveError() {
   const { logout } = useAuth();
   return useCallback(
-    (err: unknown) => {
+    (err: unknown, what = "Couldn't save your change.") => {
       if (err instanceof ApiError && err.status === 401) {
         toast.error("Your session has ended. Please log in again.");
         logout();
         return;
       }
-      toast.error(`Couldn't save your change. ${errorMessage(err)}`);
+      toast.error(`${what} ${errorMessage(err)}`);
     },
     [logout],
   );

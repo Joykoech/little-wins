@@ -18,6 +18,31 @@ export const goalProgress = (goal: Goal) => goal.milestones.length ? Math.round(
 export function toggleGoalMilestone(goal: Goal, id: string): Goal { return { ...goal, milestones:goal.milestones.map(m=>m.id===id ? {...m, done:!m.done} : m) }; }
 export const CHALLENGE_DAYS = 365;
 
+// ── Time labels for Circles and chat ─────────────────────────
+const TONE_NAMES: Tone[] = ['sage', 'blush', 'lavender', 'honey'];
+export const asTone = (value: string, fallback: Tone = 'blush'): Tone => (TONE_NAMES as string[]).includes(value) ? value as Tone : fallback;
+/** "just now", "5 min ago", "2 hours ago", "3 days ago", then the date. */
+export function timeAgo(iso: string, now: Date = new Date()) {
+  const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days} ${days === 1 ? 'day' : 'days'} ago`;
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+/** Divider label for a chat day: "Today", "Yesterday", or e.g. "Monday, November 24". */
+export function chatDayLabel(iso: string | undefined, now: Date = new Date()) {
+  if (!iso) return 'Today';
+  const day = dayKey(new Date(iso));
+  if (day === dayKey(now)) return 'Today';
+  const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
+  if (day === dayKey(yesterday)) return 'Yesterday';
+  return new Date(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}
+export const messageTime = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
 // ── Savings (Kenyan shillings) ──────────────────────────────
 // Daily deposits are kept per calendar day ("2026-11-28" -> 200), so each day can be edited or undone.
 export type SavingsLog = Record<string, number>;
@@ -57,13 +82,16 @@ export function savingsTotals(log: SavingsLog, base = SAVINGS_BASELINE) {
   return { savedDays: base.days + amounts.length, amountSaved: base.amount + amounts.reduce((sum, a) => sum + a, 0) };
 }
 export const people = [ {name:'Joy',initials:'JK',tone:'sage' as Tone}, {name:'Emma',initials:'EW',tone:'blush' as Tone}, {name:'Sophie',initials:'SL',tone:'lavender' as Tone}, {name:'Mia',initials:'MC',tone:'honey' as Tone} ];
-export type Circle = { id:string; name:string; description:string; emoji:string; tone:Tone; members:number; activity:string; goalIds:string[] };
+export type Circle = { id:string; name:string; description:string; emoji:string; tone:Tone; members:number; activity:string; goalIds:string[]; inviteCode?:string; role?:string };
+// A goal shared into a Circle, as every member sees it (it may belong to someone else)
+export type SharedGoal = { id:string; title:string; category:string; tone:Tone; progress:number; owner?:string };
+export type CircleMember = { id?:string; name:string; initials?:string; tone?:Tone; role:string };
 export const initialCircles: Circle[] = [
  {id:'bloom-together',name:'Bloom Together',description:'Growing into our best selves, one little win at a time.',emoji:'🌷',tone:'blush',members:4,activity:'Emma celebrated a milestone · 20 min ago',goalIds:['read-more','mindful-movement']},
  {id:'the-savings-club',name:'The Savings Club',description:'Big dreams. Small deposits. A little encouragement.',emoji:'🌱',tone:'sage',members:6,activity:'Sophie saved KES 500 today · 1 hour ago',goalIds:['emergency-fund']},
  {id:'weekend-wanderers',name:'Weekend Wanderers',description:'More fresh air, new places, and shared adventures.',emoji:'☀️',tone:'honey',members:3,activity:'Mia shared a new adventure · 2 hours ago',goalIds:['weekend-adventures']},
 ];
-export type Message = {id:string; author:string; text:string; time:string; kind?:'celebration'|'goal'; goalId?:string; reactions?:number; reacted?:boolean};
+export type Message = {id:string; author:string; text:string; time:string; kind?:'celebration'|'goal'; goalId?:string; reactions?:number; reacted?:boolean; authorId?:string; initials?:string; tone?:Tone; mine?:boolean; createdAt?:string; goal?:SharedGoal; pending?:boolean};
 export const sampleMessages: Message[] = [
  {id:'1',author:'Emma',text:'Good morning, lovely people! How are your little goals coming along this week? 🌷',time:'9:12 AM'},
  {id:'2',author:'Sophie',text:'Finally finished my eighth book! I thought I’d never find time, but 10 pages before bed really adds up.',time:'9:15 AM'},
@@ -73,6 +101,8 @@ export const sampleMessages: Message[] = [
  {id:'6',author:'Emma',text:'Move with intention',time:'9:24 AM',kind:'goal',goalId:'mindful-movement'},
  {id:'7',author:'Emma',text:'Who’s up for a little Sunday morning walk? A coffee afterward is obviously part of the plan ☕',time:'9:25 AM'},
 ];
+// Sample chat for each sample Circle (logged-out visitors)
+export const initialCircleMessages: Record<string, Message[]> = {'bloom-together':sampleMessages,'the-savings-club':[{id:'s1',author:'Sophie',text:'Another KES 500 tucked away today! Future me will be grateful 🌱',time:'8:45 AM'}],'weekend-wanderers':[{id:'w1',author:'Mia',text:'Anyone up for a countryside walk this weekend? ☀️',time:'10:00 AM'}]};
 export type Memory = {id:string; title:string; note:string; date:string; image:string; tag:string};
 export const initialMemories: Memory[] = [
  {id:'hike',title:'A little fresh-air therapy',note:'A countryside walk, good company, and a reminder to take the scenic route.',date:'Nov 24, 2026',image:photos.hiking,tag:'Adventure'},

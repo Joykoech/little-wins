@@ -29,11 +29,12 @@ model User {
 
   // Relationships
   goals          Goal[]
-  createdCircles Circle[]       @relation("CircleCreator")
+  createdCircles Circle[]          @relation("CircleCreator")
   memberships    CircleMember[]
   messages       Message[]
   notifications  Notification[]
   savingsEntries SavingsEntry[]
+  reactions      MessageReaction[]
 
   @@map("users")
 }
@@ -153,13 +154,14 @@ model Message {
   content          String
   kind             String   @default("text") // 'text' | 'celebration' | 'goal'
   referencedGoalId String?
-  reactions        Int      @default(0)
+  reactions        Int      @default(0) // running count of message_reactions
   createdAt        DateTime @default(now())
 
   // Relationships
-  circle         Circle @relation(fields: [circleId], references: [id], onDelete: Cascade)
-  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  referencedGoal Goal?  @relation(fields: [referencedGoalId], references: [id], onDelete: SetNull)
+  circle         Circle            @relation(fields: [circleId], references: [id], onDelete: Cascade)
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  referencedGoal Goal?             @relation(fields: [referencedGoalId], references: [id], onDelete: SetNull)
+  reactedBy      MessageReaction[]
 
   @@index([circleId, createdAt])
   @@map("messages")
@@ -201,4 +203,18 @@ model SavingsEntry {
 
   @@unique([userId, day])
   @@map("savings_entries")
+}
+
+// One reaction per person per message, so a reaction can be undone
+model MessageReaction {
+  messageId String
+  userId    String
+  createdAt DateTime @default(now())
+
+  // Relationships
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+  @@map("message_reactions")
 }

@@ -11,16 +11,16 @@ The project has two parts:
 
 ## Features
 
-| Area          | What you can do                                                                                     | Where the data lives                         |
-| ------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| **Accounts**  | Sign up, log in, stay logged in after a refresh, log out or switch account from the initials menu   | Backend database ✅                          |
-| **Dashboard** | See goals, milestones, savings, Circles and recent memories at a glance                             | Your goals ✅; the rest is sample data       |
-| **Goals**     | Create, edit and delete goals, tick off milestones, unlock rewards                                  | Backend database ✅ (when logged in)         |
-| **Circles**   | Chat with your Circle, react to messages, share goals                                               | Sample data                                  |
-| **Savings**   | 365-day challenge in **KES**; record "Today I saved ___ KES", then edit or undo it; see your streak | Backend database ✅ (when logged in)         |
-| **Memories**  | Add a memory with an uploaded photo, change a memory's photo                                        | Sample data (photos stay in the browser tab) |
+| Area          | What you can do                                                                                     | Where the data lives                                      |
+| ------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| **Accounts**  | Sign up, log in, stay logged in after a refresh, log out or switch account from the initials menu   | Backend database ✅                                       |
+| **Dashboard** | See goals, milestones, savings, Circles and recent memories at a glance                             | Your goals ✅; the rest is sample data                    |
+| **Goals**     | Create, edit and delete goals, tick off milestones, unlock rewards                                  | Backend database ✅ (when logged in)                      |
+| **Circles**   | Create a Circle, invite friends with a code, chat live (typing, reactions), share your goals        | Backend database ✅ (when logged in), live over Socket.IO |
+| **Savings**   | 365-day challenge in **KES**; record "Today I saved ___ KES", then edit or undo it; see your streak | Backend database ✅ (when logged in)                      |
+| **Memories**  | Add a memory with an uploaded photo, change a memory's photo                                        | Sample data (photos stay in the browser tab)              |
 
-> **Logged out**, everything shows a sample workspace you can play with. **Logged in**, your goals and savings are saved to the database; Circles and memories are still sample data, which lives in a shared React context and resets when the page is refreshed.
+> **Logged out**, everything shows a sample workspace you can play with. **Logged in**, your goals, savings and Circles are saved to the database; memories are still sample data, which lives in a shared React context and resets when the page is refreshed.
 
 ## Getting started
 
@@ -150,6 +150,23 @@ One entry per day, in whole Kenyan shillings, for the logged-in user only. Days 
 
 `PUT` and `DELETE` return the new `totals`, which are also kept on the user (`savedDays` and `amountSaved` in `/api/auth/me`).
 
+### Circles and chat
+
+You only ever see Circles you belong to; any other Circle returns `404`. Other members see only your name, initials and colour, never your email.
+
+| Method | Path                                       | Description                                                               |
+| ------ | ------------------------------------------ | ------------------------------------------------------------------------- |
+| `GET`  | `/api/circles`                             | My Circles, with member count, shared goal ids and the latest message     |
+| `POST` | `/api/circles`                             | Create a Circle. Body: `{ name, description? }`. Returns its `inviteCode` |
+| `POST` | `/api/circles/join`                        | Join with `{ inviteCode }` (any case). Joining twice is fine              |
+| `GET`  | `/api/circles/:id`                         | A Circle with `memberList` and `sharedGoals`                              |
+| `GET`  | `/api/circles/:id/messages?before=<date>`  | The 50 newest messages (oldest first) and `hasMore`, paging backwards     |
+| `POST` | `/api/circles/:id/messages`                | Send `{ content }`                                                        |
+| `POST` | `/api/circles/:id/messages/:mid/reactions` | React, or take your reaction back                                         |
+| `POST` | `/api/circles/:id/goals`                   | Share one of your own goals: `{ goalId }`. Posts it in the chat           |
+
+**Live updates (Socket.IO, same port as the API).** Connect with `auth: { token }`, then emit `circle:join` with a Circle id (members only). The server sends `message:new`, `message:reactions`, `member:joined` and `typing`; emit `typing` with `{ circleId }` while writing. In development the frontend reaches it through the `/socket.io` proxy in `vite.config.ts`.
+
 ## Project structure
 
 ```
@@ -159,8 +176,9 @@ prisma/
 server/
   index.ts               Express app: middleware, routes, error handling
   db.ts                  Shared Prisma client
-  routes/                health.ts, auth.ts (register, login, me), goals.ts, savings.ts
-  lib/                   Validation and response shapes: goals.ts, savings.ts, dates.ts
+  routes/                health.ts, auth.ts (register, login, me), goals.ts, savings.ts, circles.ts
+  realtime.ts            Live chat over Socket.IO (rooms per Circle, typing, broadcasts)
+  lib/                   Validation and response shapes: goals.ts, savings.ts, circles.ts, dates.ts
   middleware/            auth.ts (requireAuth), errorHandler.ts
   utils/jwt.ts           Sign and verify login tokens
 src/
@@ -170,7 +188,8 @@ src/
     store.tsx            Shared React context for the app's data
     goal-sync.ts         Loads and saves a logged-in user's goals (sample goals when logged out)
     savings-sync.ts      Loads and saves a logged-in user's daily savings (sample challenge when logged out)
-    api.ts               HTTP client for the backend (errors, goals and savings APIs)
+    circle-sync.ts       Circles and live chat for a logged-in user (sample Circles when logged out)
+    api.ts               HTTP client for the backend (errors, goals, savings and Circles APIs)
     auth.tsx             Session (login state) provider
     components.tsx       Shared UI: app shell, account menu, cards, photos
     dashboard.tsx        Overview page

@@ -7,6 +7,8 @@ import { healthRouter } from "./routes/health";
 import { authRouter } from "./routes/auth";
 import { goalsRouter } from "./routes/goals";
 import { savingsRouter } from "./routes/savings";
+import { circlesRouter } from "./routes/circles";
+import { initRealtime } from "./realtime";
 import { errorHandler } from "./middleware/errorHandler";
 
 const app = express();
@@ -42,6 +44,7 @@ app.use("/api", healthRouter);
 app.use("/api/auth", authRouter);
 app.use("/api/goals", goalsRouter);
 app.use("/api/savings", savingsRouter);
+app.use("/api/circles", circlesRouter);
 
 // 404 handler for unknown API routes
 app.use("/api", (req, res) => {
@@ -53,6 +56,9 @@ app.use("/api", (req, res) => {
 
 // Centralized error handling
 app.use(errorHandler);
+
+// Live Circle chat (Socket.IO) shares the same HTTP server and port
+initRealtime(server, CORS_ORIGIN);
 
 // ----------------------------------------------------
 // Start Server
