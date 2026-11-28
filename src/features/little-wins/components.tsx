@@ -1,18 +1,54 @@
-import { useState, type ReactNode, type FormEvent } from 'react';
-import {Link,useRouterState} from '@tanstack/react-router';
-import { LayoutGrid,Target,Users,Wallet,Images,Bell,Search,ChevronDown,ChevronRight,ArrowUpRight,Plus,Menu,X,BookOpen,Heart,Palette,Compass,Check,Gift,LogOut,Leaf,Sparkles,Calendar,Flag } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react';
+import {Link,useNavigate,useRouterState} from '@tanstack/react-router';
+import { LayoutGrid,Target,Users,Wallet,Images,Bell,Search,ChevronDown,ChevronRight,ArrowUpRight,Plus,LogIn,UserPlus,Repeat,ImageIcon,Menu,X,BookOpen,Heart,Palette,Compass,Check,Gift,LogOut,Leaf,Sparkles,Calendar,Flag } from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
+import {DropdownMenu,DropdownMenuContent,DropdownMenuItem,DropdownMenuLabel,DropdownMenuSeparator,DropdownMenuTrigger} from '@/components/ui/dropdown-menu';
 import {useWins} from './store';
+import {useAuth} from './auth';
 import {goalProgress,dateLabel,people,type Goal,type Tone,type Category} from './data';
-export function Brand(){return <span className="brand"><svg className="brand-flower" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M20 3c6-1 8 6 5 12 6-4 13-1 12 5 1 6-6 8-12 5 4 6 1 13-5 12-6 1-8-6-5-12-6 4-13 1-12-5-1-6 6-8 12-5-4-6-1-13 5-12Z"/><circle cx="20" cy="20" r="4" fill="var(--card)"/></svg>little wins<span className="text-primary text-lg -ml-1">.</span></span>}
-export function Avatar({name,size='normal'}:{name:string;size?:'normal'|'small'|'large'}) {const p=people.find(p=>p.name===name)??{initials:name.slice(0,2).toUpperCase(),tone:'sage'};return <span title={name} className={`avatar tone-${p.tone} ${size==='small'?'!w-7 !h-7 !text-[9px]':size==='large'?'!w-10 !h-10':''}`}>{p.initials}</span>}
+export function Brand(){return <span className="brand">Little Wins<svg className="brand-flower" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true"><path d="M20 3c6-1 8 6 5 12 6-4 13-1 12 5 1 6-6 8-12 5 4 6 1 13-5 12-6 1-8-6-5-12-6 4-13 1-12-5-1-6 6-8 12-5-4-6-1-13 5-12Z"/><circle cx="20" cy="20" r="4" fill="var(--card)"/></svg></span>}
+export function Avatar({name,size='normal',initials,tone}:{name:string;size?:'normal'|'small'|'large';initials?:string|undefined;tone?:string|undefined}) {const p=initials?{initials,tone:tone??'sage'}:people.find(p=>p.name===name)??{initials:name.slice(0,2).toUpperCase(),tone:'sage'};return <span title={name} className={`avatar tone-${p.tone} ${size==='small'?'!w-7 !h-7 !text-[9px]':size==='large'?'!w-10 !h-10':''}`}>{p.initials}</span>}
 export function AvatarStack({count=4}:{count?:number}){return <div className="avatar-stack">{people.slice(0,Math.min(count,4)).map(p=><Avatar key={p.name} name={p.name} size="small"/>)}{count>4&&<span className="avatar !w-7 !h-7 !text-[9px] tone-sage">+{count-4}</span>}</div>}
 export function PlantArt(){return <svg className="banner-illustration" viewBox="0 0 250 175" fill="none" aria-hidden="true"><path d="M84 159h99" stroke="currentColor" strokeWidth="1" opacity=".3"/><path d="M116 109h47l-6 47h-35l-6-47Z" fill="var(--card)"/><path d="M116 109h47" stroke="currentColor" strokeWidth="1.5"/><path d="M139 109V32m0 55-25-27m25 11 22-24m-22 4-14-17" stroke="currentColor" strokeWidth="2"/><path d="M139 38c-18-4-22-18-15-25 14-1 18 12 15 25Zm-20 28c-18-1-27-12-23-24 16-3 25 12 23 24Zm25 7c2-21 13-31 26-25 0 16-10 24-26 25Zm-10 22c-20 1-32-8-30-21 15-6 27 9 30 21Zm9 5c4-18 18-24 29-15-4 16-15 18-29 15Z" fill="currentColor" opacity=".45"/><path d="M56 145V89m0 30-15-17m15 7 18-19" stroke="currentColor" strokeWidth="1.5"/><path d="M56 91c-4-7-15-15-14-4-12 2-9 10-1 12-3 10 5 13 11 5 7 7 15 1 10-7 8-6 5-14-6-6Z" fill="var(--blush-foreground)" opacity=".5"/><path d="M57 120c9-16 23-14 24-4-8 8-15 8-24 4Z" fill="currentColor" opacity=".3"/><path d="M37 145h38l-4 14H41l-4-14Z" fill="var(--blush-foreground)" opacity=".35"/><path d="M188 119c18 3 22 13 21 25-14 2-20-9-21-25Z" fill="currentColor" opacity=".25"/><path d="m199 158 8-15" stroke="currentColor" strokeWidth="1.5"/><path d="m203 25 2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z" fill="var(--honey-foreground)" opacity=".7"/><circle cx="86" cy="29" r="2" fill="currentColor" opacity=".4"/></svg>}
 const nav=[{to:'/',label:'Overview',icon:LayoutGrid},{to:'/goals',label:'My Goals',icon:Target},{to:'/circles',label:'My Circles',icon:Users},{to:'/savings',label:'Savings',icon:Wallet},{to:'/memories',label:'Memories',icon:Images}] as const;
+// Log out, then go straight to the login form to sign in as someone else
+function useSwitchAccount(){const {logout}=useAuth();const navigate=useNavigate();return ()=>{logout();void navigate({to:'/login'});};}
+
+// Clicking the initials in the top bar opens the account menu
+export function AccountMenu(){
+ const {user,status,logout}=useAuth();const switchAccount=useSwitchAccount();
+ const name=user?.displayName??'Joy';
+ return <DropdownMenu><DropdownMenuTrigger asChild><button type="button" aria-label={user?`Account menu for ${user.displayName}`:'Account menu'} className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 cursor-pointer"><Avatar name={name} initials={user?.initials} tone={user?.tone}/></button></DropdownMenuTrigger>
+  <DropdownMenuContent align="end" className="w-60">
+   {user?<>
+    <DropdownMenuLabel className="font-normal"><span className="block text-xs font-semibold truncate">{user.displayName}</span><span className="block text-[10px] text-muted-foreground mt-1 truncate">{user.email}</span></DropdownMenuLabel>
+    <DropdownMenuSeparator/>
+    <DropdownMenuItem onSelect={switchAccount}><Repeat/>Switch account</DropdownMenuItem>
+    <DropdownMenuItem onSelect={logout}><LogOut/>Log out</DropdownMenuItem>
+   </>:<>
+    <DropdownMenuLabel className="font-normal"><span className="block text-xs font-semibold">{status==='loading'?'Checking your account…':'You’re exploring the sample workspace'}</span><span className="block text-[10px] text-muted-foreground mt-1">Log in to keep your own little wins.</span></DropdownMenuLabel>
+    <DropdownMenuSeparator/>
+    <DropdownMenuItem asChild><Link to="/login"><LogIn/>Log in</Link></DropdownMenuItem>
+    <DropdownMenuItem asChild><Link to="/signup"><UserPlus/>Create an account</Link></DropdownMenuItem>
+   </>}
+  </DropdownMenuContent></DropdownMenu>;
+}
+
+// A memory's photo, or a soft placeholder when there is none or it fails to load.
+// The ref check catches images that failed during server rendering, before React attached onError.
+export function MemoryPhoto({src,alt,className}:{src:string;alt:string;className?:string|undefined}){
+ const [failed,setFailed]=useState(false);const ref=useRef<HTMLImageElement>(null);
+ useEffect(()=>{const img=ref.current;setFailed(Boolean(img&&img.complete&&img.naturalWidth===0));},[src]);
+ if(!src||failed)return <div role="img" aria-label={`${alt} (no photo yet)`} className={`${className??''} flex flex-col items-center justify-center gap-2 bg-muted text-muted-foreground`}><ImageIcon className="size-6"/><span className="text-[10px]">No photo yet</span></div>;
+ return <img ref={ref} src={src} alt={alt} className={className} onError={()=>setFailed(true)}/>;
+}
+
 export function AppShell({children,title}:{children:ReactNode;title:string}) {
  const [menu,setMenu]=useState(false);const [notifications,setNotifications]=useState(false);const [profile,setProfile]=useState(false);const [query,setQuery]=useState('');const [newGoal,setNewGoal]=useState(false);
- const pathname=useRouterState({select:s=>s.location.pathname});const {goals,notificationRead}=useWins();
+ const pathname=useRouterState({select:s=>s.location.pathname});const {goals,notificationRead}=useWins();const {user,logout}=useAuth();const switchAccount=useSwitchAccount();
+ // Signed-in users see their own profile; guests keep the sample workspace persona
+ const profileName=user?.displayName??'Joy Koech';const avatarName=user?.displayName??'Joy';
  return <div>{menu&&<div className="mobile-overlay" onClick={()=>setMenu(false)}/>}
  <aside className={`app-sidebar ${menu?'open':''}`}>
   <Link to="/" className="px-2" onClick={()=>setMenu(false)}><Brand/></Link>
@@ -21,10 +57,10 @@ export function AppShell({children,title}:{children:ReactNode;title:string}) {
   <nav className="space-y-2">{nav.map(item=><Button key={item.to} variant="ghost" className="nav-item" data-active={item.to==='/'?pathname==='/':pathname.startsWith(item.to)} asChild><Link to={item.to} onClick={()=>setMenu(false)}><item.icon/>{item.label}{item.to==='/circles'&&<span className="ml-auto text-[10px] bg-blush text-blush-foreground px-1.5 rounded">3</span>}</Link></Button>)}</nav>
   <div className="mt-auto pt-12"><div className="rounded-xl bg-secondary/60 p-4 relative overflow-hidden"><Leaf className="text-primary mb-3 size-6"/><h3 className="text-[13px] font-semibold">Little steps. Big dreams.</h3><p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">Your next little win is waiting for you.</p><Button className="w-full mt-4 h-8 text-[11px]" variant="outline" onClick={()=>setNewGoal(true)}><Plus/>Create a goal</Button></div>
   <Button asChild variant="ghost" className="w-full justify-start text-muted-foreground text-xs mt-5"><Link to="/welcome"><Sparkles/>The Little Wins story<ArrowUpRight className="ml-auto"/></Link></Button>
-  <div className="border-t mt-4 pt-5 relative"><Button variant="ghost" className="w-full h-auto p-0 justify-start" onClick={()=>setProfile(!profile)} aria-expanded={profile}><Avatar name="Joy" size="large"/><span className="text-left ml-1"><span className="block text-xs font-semibold">Joy Koech</span><span className="block text-[10px] text-muted-foreground mt-1">A little better, every day</span></span><ChevronDown className="ml-auto"/></Button>{profile&&<div className="surface p-2 absolute bottom-16 w-full"><Button variant="ghost" asChild className="w-full justify-start text-xs"><Link to="/login"><LogOut/>Log in as someone else</Link></Button></div>}</div></div>
+  <div className="border-t mt-4 pt-5 relative"><Button variant="ghost" className="w-full h-auto p-0 justify-start" onClick={()=>setProfile(!profile)} aria-expanded={profile}><Avatar name={avatarName} initials={user?.initials} tone={user?.tone} size="large"/><span className="text-left ml-1"><span className="block text-xs font-semibold">{profileName}</span><span className="block text-[10px] text-muted-foreground mt-1">{user?user.email:'Sample workspace'}</span></span><ChevronDown className="ml-auto"/></Button>{profile&&<div className="surface p-2 absolute bottom-16 w-full">{user?<><Button variant="ghost" className="w-full justify-start text-xs" onClick={()=>{setProfile(false);switchAccount();}}><Repeat/>Switch account</Button><Button variant="ghost" className="w-full justify-start text-xs" onClick={()=>{logout();setProfile(false);}}><LogOut/>Log out</Button></>:<><Button variant="ghost" asChild className="w-full justify-start text-xs"><Link to="/login"><LogOut/>Log in</Link></Button><Button variant="ghost" asChild className="w-full justify-start text-xs"><Link to="/signup"><Sparkles/>Create an account</Link></Button></>}</div>}</div></div>
  </aside>
  <div className="app-main"><header className="app-topbar"><div className="flex items-center gap-3"><Button className="md:hidden" variant="ghost" size="icon" onClick={()=>setMenu(!menu)} aria-label="Open navigation"><Menu/></Button><span className="text-muted-foreground hidden lg:inline text-xs">My workspace</span><ChevronRight className="size-3 text-muted-foreground hidden lg:inline"/><span className="text-xs font-medium">{title}</span></div>
-  <div className="flex items-center gap-4"><div className="relative hidden sm:block"><Search className="absolute left-3 top-2.5 size-3.5 text-muted-foreground"/><input aria-label="Search your goals" placeholder="Search your little wins…" value={query} onChange={e=>setQuery(e.target.value)} className="bg-background border border-border rounded-lg pl-9 pr-3 py-2 text-[11px] w-60 outline-none focus:border-primary"/>{query&&<div className="surface absolute top-11 right-0 z-40 w-72 p-2">{goals.filter(g=>g.title.toLowerCase().includes(query.toLowerCase())).map(g=><Button asChild variant="ghost" className="justify-start w-full text-xs" key={g.id}><Link to="/goals/$goalId" params={{goalId:g.id}}>{g.title}</Link></Button>)}{!goals.some(g=>g.title.toLowerCase().includes(query.toLowerCase()))&&<p className="p-3 text-xs text-muted-foreground">No goals found.</p>}</div>}</div><div className="relative"><Button variant="ghost" size="icon" onClick={()=>setNotifications(!notifications)} aria-label="Notifications" aria-expanded={notifications}><Bell className="!size-[18px]"/></Button>{!notificationRead&&<span className="absolute w-1.5 h-1.5 bg-blush-foreground rounded-full top-1.5 right-2"/>}</div><span className="h-6 border-l hidden sm:block"/><Avatar name="Joy"/></div>
+  <div className="flex items-center gap-4"><div className="relative hidden sm:block"><Search className="absolute left-3 top-2.5 size-3.5 text-muted-foreground"/><input aria-label="Search your goals" placeholder="Search your little wins…" value={query} onChange={e=>setQuery(e.target.value)} className="bg-background border border-border rounded-lg pl-9 pr-3 py-2 text-[11px] w-60 outline-none focus:border-primary"/>{query&&<div className="surface absolute top-11 right-0 z-40 w-72 p-2">{goals.filter(g=>g.title.toLowerCase().includes(query.toLowerCase())).map(g=><Button asChild variant="ghost" className="justify-start w-full text-xs" key={g.id}><Link to="/goals/$goalId" params={{goalId:g.id}}>{g.title}</Link></Button>)}{!goals.some(g=>g.title.toLowerCase().includes(query.toLowerCase()))&&<p className="p-3 text-xs text-muted-foreground">No goals found.</p>}</div>}</div><div className="relative"><Button variant="ghost" size="icon" onClick={()=>setNotifications(!notifications)} aria-label="Notifications" aria-expanded={notifications}><Bell className="!size-[18px]"/></Button>{!notificationRead&&<span className="absolute w-1.5 h-1.5 bg-blush-foreground rounded-full top-1.5 right-2"/>}</div><span className="h-6 border-l hidden sm:block"/><AccountMenu/></div>
  </header><main className="page-content animate-enter">{children}</main></div>
  {notifications&&<Notifications onClose={()=>setNotifications(false)}/>}
  <GoalForm open={newGoal} onOpenChange={setNewGoal}/></div>

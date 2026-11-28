@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { MemoriesPage } from '@/features/little-wins/linked-pages';
+import { MemoriesPage } from '@/features/little-wins/memory-pages';
 import { pageHead } from '@/features/little-wins/page-head';
 
 export const Route = createFileRoute('/memories')({

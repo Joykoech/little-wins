@@ -15,6 +15,7 @@ import { Route as GoalsRouteImport } from './routes/goals'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MemoriesRouteImport } from './routes/memories'
 import { Route as SavingsRouteImport } from './routes/savings'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as CirclesCircleIdRouteImport } from './routes/circles_.$circleId'
 import { Route as GoalsGoalIdRouteImport } from './routes/goals_.$goalId'
@@ -49,6 +50,11 @@ const SavingsRoute = SavingsRouteImport.update({
   path: '/savings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WelcomeRoute = WelcomeRouteImport.update({
   id: '/welcome',
   path: '/welcome',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/memories': typeof MemoriesRoute
   '/savings': typeof SavingsRoute
+  '/signup': typeof SignupRoute
   '/welcome': typeof WelcomeRoute
   '/circles/$circleId': typeof CirclesCircleIdRoute
   '/goals/$goalId': typeof GoalsGoalIdRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/memories': typeof MemoriesRoute
   '/savings': typeof SavingsRoute
+  '/signup': typeof SignupRoute
   '/welcome': typeof WelcomeRoute
   '/circles/$circleId': typeof CirclesCircleIdRoute
   '/goals/$goalId': typeof GoalsGoalIdRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/memories': typeof MemoriesRoute
   '/savings': typeof SavingsRoute
+  '/signup': typeof SignupRoute
   '/welcome': typeof WelcomeRoute
   '/circles_/$circleId': typeof CirclesCircleIdRoute
   '/goals_/$goalId': typeof GoalsGoalIdRoute
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/memories'
     | '/savings'
+    | '/signup'
     | '/welcome'
     | '/circles/$circleId'
     | '/goals/$goalId'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/memories'
     | '/savings'
+    | '/signup'
     | '/welcome'
     | '/circles/$circleId'
     | '/goals/$goalId'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/memories'
     | '/savings'
+    | '/signup'
     | '/welcome'
     | '/circles_/$circleId'
     | '/goals_/$goalId'
@@ -142,6 +154,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MemoriesRoute: typeof MemoriesRoute
   SavingsRoute: typeof SavingsRoute
+  SignupRoute: typeof SignupRoute
   WelcomeRoute: typeof WelcomeRoute
   CirclesCircleIdRoute: typeof CirclesCircleIdRoute
   GoalsGoalIdRoute: typeof GoalsGoalIdRoute
@@ -191,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SavingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/welcome': {
       id: '/welcome'
       path: '/welcome'
@@ -222,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MemoriesRoute: MemoriesRoute,
   SavingsRoute: SavingsRoute,
+  SignupRoute: SignupRoute,
   WelcomeRoute: WelcomeRoute,
   CirclesCircleIdRoute: CirclesCircleIdRoute,
   GoalsGoalIdRoute: GoalsGoalIdRoute,

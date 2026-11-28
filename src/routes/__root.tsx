@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { WinsProvider } from "../features/little-wins/store";
+import { AuthProvider } from "../features/little-wins/auth";
 
 function NotFoundComponent() {
   return (
@@ -125,7 +126,9 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <WinsProvider><Outlet /></WinsProvider>
+      <AuthProvider>
+        <WinsProvider><Outlet /></WinsProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { LoginPage } from '@/features/little-wins/linked-pages';
+import { LoginPage } from '@/features/little-wins/auth-pages';
 import { pageHead } from '@/features/little-wins/page-head';
 
 export const Route = createFileRoute('/login')({

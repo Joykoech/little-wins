@@ -71,8 +71,9 @@
 .app-main { margin-left: 232px; min-height: 100vh; }
 .app-topbar { height: 82px; padding: 0 38px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 24px; background: var(--card); }
 .page-content { max-width: 1500px; margin: auto; padding: 30px 38px 48px; }
-.brand { display: flex; align-items: center; gap: 9px; font-family: var(--font-display); font-size: 27px; font-weight: 600; }
-.brand-flower { width: 33px; height: 33px; color: var(--primary); }
+/* The flower sits on the baseline right after "Wins", like a full stop */
+.brand { display: inline-flex; align-items: baseline; gap: 2px; font-family: var(--font-display); font-size: 27px; font-weight: 600; }
+.brand-flower { width: 0.55em; height: 0.55em; flex-shrink: 0; color: var(--primary); }
 .nav-item { width: 100%; justify-content: flex-start; height: 45px; gap: 12px; padding: 0 15px; font-weight: 500; border-radius: 8px; color: var(--muted-foreground); }
 .nav-item[data-active=true] { background: var(--secondary); color: var(--primary); }
 .nav-item svg { width: 19px; height: 19px; }
