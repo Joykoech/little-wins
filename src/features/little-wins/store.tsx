@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useAuth } from "./auth";
 import { initialMemories, type Memory } from "./data";
 import { useCircleSync } from "./circle-sync";
 import { useGoalSync } from "./goal-sync";
@@ -25,6 +26,11 @@ export function WinsProvider({ children }: { children: ReactNode }) {
   // Sample Circles show progress for the sample goals they share
   const circleState = useCircleSync(goalState.goals);
   const [memories, setMemories] = useState(initialMemories);
+  // A real account starts with no memories; the sample ones are only for logged-out demos
+  const { status } = useAuth();
+  useEffect(() => {
+    setMemories(status === "authenticated" ? [] : initialMemories);
+  }, [status]);
   const [notificationRead, setNotificationRead] = useState(false);
 
   const value: Store = {

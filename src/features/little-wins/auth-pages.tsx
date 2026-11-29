@@ -32,8 +32,8 @@ function AuthLayout({
         <p className="page-subtitle mb-6">{subtitle}</p>
         {children}
         <Button asChild variant="link" className="w-full mt-5">
-          <Link to="/">
-            Explore the sample workspace
+          <Link to="/welcome">
+            What is Little Wins?
             <ArrowUpRight />
           </Link>
         </Button>

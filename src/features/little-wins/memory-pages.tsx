@@ -51,6 +51,19 @@ export function MemoriesPage() {
           Add a memory
         </Button>
       </div>
+      {memories.length === 0 && (
+        <div className="surface p-10 text-center">
+          <span className="text-4xl">📸</span>
+          <h2 className="section-title mt-4">No memories yet</h2>
+          <p className="text-xs text-muted-foreground mt-2">
+            A photo and a few words, so the little moments stay with you.
+          </p>
+          <Button className="mt-5" onClick={() => setAdding(true)}>
+            <Plus />
+            Add your first memory
+          </Button>
+        </div>
+      )}
       <div className="grid sm:grid-cols-2 gap-6">
         {memories.map((m) => (
           <MemoryCard key={m.id} memory={m} />
